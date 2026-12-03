@@ -5307,18 +5307,20 @@ ${busyRows ? `<h2 style="font-size:14px;border:none">Jobs using the labour this 
       section.appendChild(banner);
     }
 
-    const finishDates = builds.filter(b=>b.finishDate).map(b=>b.finishDate);
+    // Completed (and removed) builds are off the schedule, so they don't count towards the totals here.
+    const activeBuilds = builds.filter(b => b.status !== 'complete' && !b.archived);
+    const finishDates = activeBuilds.filter(b=>b.finishDate).map(b=>b.finishDate);
     const lastFinish = finishDates.length ? finishDates.sort().slice(-1)[0] : null;
-    const startDates = builds.filter(b=>b.startDate).map(b=>b.startDate);
+    const startDates = activeBuilds.filter(b=>b.startDate).map(b=>b.startDate);
     const lastStart = startDates.length ? startDates.sort().slice(-1)[0] : null;
-    const orderDates = builds.filter(b=>b.orderDate).map(b=>b.orderDate);
+    const orderDates = activeBuilds.filter(b=>b.orderDate).map(b=>b.orderDate);
     const lastOrder = orderDates.length ? orderDates.sort().slice(-1)[0] : null;
-    const totalHoursRemaining = Math.round(remainingFromToday * 100) / 100;
+    const totalHoursRemaining = Math.round(activeBuilds.reduce((a, b) => a + (Number(b.remainingFromToday) || 0), 0) * 100) / 100;
 
     const statBar = document.createElement('div');
     statBar.className = 'summary-bar';
     statBar.innerHTML = `
-      <div class="stat"><div class="eyebrow">Builds</div><div class="val">${builds.length}</div></div>
+      <div class="stat"><div class="eyebrow">Builds</div><div class="val">${activeBuilds.length}</div></div>
       <div class="stat" title="Hours still outstanding from today onward — excludes hours already signed off on the check sheet"><div class="eyebrow">Total hours planned</div><div class="val">${totalHoursRemaining}</div></div>
       <div class="stat"><div class="eyebrow">Last order</div><div class="val" style="font-size:15px">${lastOrder ? fmtShort(parseISO(lastOrder)) : '—'}</div></div>
       <div class="stat"><div class="eyebrow">Last start</div><div class="val" style="font-size:15px">${lastStart ? fmtShort(parseISO(lastStart)) : '—'}</div></div>
